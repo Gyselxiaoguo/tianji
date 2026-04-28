@@ -8,6 +8,7 @@ import com.tianji.api.dto.course.CourseFullInfoDTO;
 import com.tianji.api.dto.leanring.LearningLessonDTO;
 import com.tianji.api.dto.leanring.LearningRecordDTO;
 import com.tianji.api.dto.leanring.LearningRecordFormDTO;
+import com.tianji.common.autoconfigure.mq.RabbitMqHelper;
 import com.tianji.common.exceptions.BizIllegalException;
 import com.tianji.common.exceptions.DbException;
 import com.tianji.common.utils.BeanUtils;
@@ -29,12 +30,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.tianji.common.constants.MqConstants.Exchange.LEARNING_EXCHANGE;
+import static com.tianji.common.constants.MqConstants.Key.LEARN_SECTION;
+
 @Service
 @RequiredArgsConstructor
 public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper, LearningRecord> implements ILearningRecordService {
     private final ILearningLessonService learningLessonService;
     private final CourseClient courseClient;
     private final LearningRecordDelayTaskHandle taskHandle;
+    private final RabbitMqHelper mqHelper;
     @Override
     public LearningLessonDTO queryLearningRecordByCourse(Long courseId) {
         //1.获得用户id
@@ -138,6 +143,7 @@ public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper,
             taskHandle.addLearningRecordTask(record);
             return false;
         }
+        //第一次学完，更新数据
         boolean success = update()
                 .set("moment", recordDTO.getMoment())
                 .set("finished", true)
@@ -149,6 +155,10 @@ public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper,
         if(!success){
             throw new DbException("添加失败！");
         }
+        /*下发学习完一个视频的消息，用来统计积分*/
+        mqHelper.send(LEARNING_EXCHANGE,
+                LEARN_SECTION,
+                userId);
         return true;
     }
 
@@ -185,6 +195,9 @@ public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper,
         if(!success){
             throw new DbException("添加失败！");
         }
+        mqHelper.send(LEARNING_EXCHANGE,
+                LEARN_SECTION,
+                userId);
         return true;
     }
 }

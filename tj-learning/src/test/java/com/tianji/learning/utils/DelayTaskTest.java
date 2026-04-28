@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.concurrent.DelayQueue;
 
 @Slf4j
@@ -23,5 +24,11 @@ class DelayTaskTest {
             DelayTask<String> task = queue.take();
             log.info("开始执行{}",task.getData());
         }
+    }
+    @Test
+    void testDayOfMouth(){
+        LocalDateTime now = LocalDateTime.now();
+        int day = now.getDayOfMonth();
+        System.out.println(day);
     }
 }

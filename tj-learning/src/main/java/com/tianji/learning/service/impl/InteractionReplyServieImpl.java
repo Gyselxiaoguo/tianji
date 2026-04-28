@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.tianji.api.client.user.UserClient;
 import com.tianji.api.dto.user.UserDTO;
+import com.tianji.common.autoconfigure.mq.RabbitMqHelper;
 import com.tianji.common.constants.Constant;
 import com.tianji.common.domain.R;
 import com.tianji.common.domain.dto.PageDTO;
@@ -34,12 +35,17 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.tianji.common.constants.MqConstants.Exchange.LEARNING_EXCHANGE;
+import static com.tianji.common.constants.MqConstants.Key.LEARN_SECTION;
+import static com.tianji.common.constants.MqConstants.Key.WRITE_REPLY;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class InteractionReplyServieImpl extends ServiceImpl<InteractionReplyMapper, InteractionReply> implements IInteractionReplyService {
     private final InteractionQuestionMapper questionMapper;
     private final UserClient userClient;
+    private final RabbitMqHelper mqHelper;
     @Override
     @Transactional
     public void addReply(ReplyDTO replyDTO) {
@@ -59,6 +65,9 @@ public class InteractionReplyServieImpl extends ServiceImpl<InteractionReplyMapp
                             .set("latest_answer_id", UserContext.getUser())
                             .setSql("answer_times = answer_times + 1") // 原代码少了这行末尾的右括号
             );
+            mqHelper.send(LEARNING_EXCHANGE,
+                    WRITE_REPLY,
+                    userId);
         }
         //2.2.否,相关评论次数+1
         update().eq("id",replyDTO.getTargetReplyId())
