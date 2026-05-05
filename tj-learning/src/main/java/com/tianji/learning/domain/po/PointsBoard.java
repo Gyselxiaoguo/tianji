@@ -23,7 +23,7 @@ public class PointsBoard implements Serializable {
     /**
      * 主键ID
      */
-    @TableId(value = "id", type = IdType.AUTO)
+    @TableId(value = "id", type = IdType.INPUT)
     private Long id;
 
     /**
@@ -39,7 +39,7 @@ public class PointsBoard implements Serializable {
     /**
      * 排名（tinyint 范围：-128 ~ 127）
      */
-    private Byte rank;
+    private Integer rank;
 
     /**
      * 赛季（smallint 范围：-32768 ~ 32767）

@@ -16,53 +16,32 @@ import com.tianji.learning.mapper.PointsRecordMapper;
 import com.tianji.learning.service.IPointsBoardService;
 import com.tianji.learning.service.IPointsRecordService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
+import static com.tianji.learning.constants.RedisConstants.POINTS_BOARD_KEY_PREFIX;
+
 @Service
 @RequiredArgsConstructor
 public class PointsRecordServiceImpl extends ServiceImpl<PointsRecordMapper, PointsRecord> implements IPointsRecordService {
+    private final StringRedisTemplate redisTemplate;
     @Override
     public void addPointsRecord(Long userId, int points, PointsRecordType type) {
-        /*PointsRecord record = new PointsRecord();
-        record.setUserId(userId);
-        record.setPoints(points);
-        record.setType(type);
-        LocalDateTime now = LocalDateTime.now();
-        record.setCreateTime(now);
-        //1.判断该类型是否有上限
-        if(type.getMaxPoints()==0){
-            save(record);
-        }
-        //2.有，查询今日已得积分
-        LocalDateTime dayStartTime = DateUtils.getDayStartTime(now);
-        LocalDateTime dayEndTime = DateUtils.getDayEndTime(now);
-        List<PointsRecord> pointsList = query()
-                .eq("user_id", userId)
-                .eq("type",type)
-                .between("create_time", dayStartTime, dayEndTime)
-                .list();
-        int gainedOfDay = pointsList.stream().mapToInt(PointsRecord::getPoints).sum();
-        //3.是否超过上限
-        if(points+gainedOfDay<=type.getMaxPoints()){
-            //4.没有，保存
-            save(record);
-        }
-        //5.超过，还可存入的值写入
-        record.setPoints(type.getMaxPoints()-gainedOfDay);
-        save(record);*/
-
+        int realPoints=points;
         PointsRecord record = new PointsRecord();
         record.setUserId(userId);
-        record.setPoints(points);
         record.setType(type);
         LocalDateTime now = LocalDateTime.now();
-        record.setCreateTime(now);
+
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyyMM");
+
         //1.判断该类型是否有上限
         if(type.getMaxPoints()>0){
             //1.1.有，查询今日已得积分
@@ -77,12 +56,15 @@ public class PointsRecordServiceImpl extends ServiceImpl<PointsRecordMapper, Poi
             //1.2.是否超过上限
             if(points+gainedOfDay>type.getMaxPoints()){
                 //.超过，还可存入的值写入
-                record.setPoints(type.getMaxPoints()-gainedOfDay);
-                save(record);
+                realPoints=type.getMaxPoints()-gainedOfDay;
             }
         }
         //2.没上限，直接存
+        record.setPoints(realPoints);
         save(record);
+
+        String key=POINTS_BOARD_KEY_PREFIX+dtf.format(now);
+        redisTemplate.opsForZSet().incrementScore(key,userId.toString(),realPoints);
     }
 
     @Override

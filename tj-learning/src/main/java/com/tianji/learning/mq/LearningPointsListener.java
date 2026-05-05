@@ -26,32 +26,36 @@ public class LearningPointsListener {
     public void listenWriteReplyMessage(Long userId){
         recordService.addPointsRecord(userId,5, PointsRecordType.QA);
     }
+
     @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(name = "qa.points.queue",durable = "true"),
+            value = @Queue(name = "sign.points.queue",durable = "true"),
             exchange = @Exchange(name = LEARNING_EXCHANGE,type = ExchangeTypes.TOPIC),
             key = SIGN_IN
     ))
     public void listenSignInMessage(SignInMessage message){
         recordService.addPointsRecord(message.getUserId(),message.getPoints(),PointsRecordType.SIGN);
     }
+
     @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(name = "qa.points.queue",durable = "true"),
+            value = @Queue(name = "learning.points.queue",durable = "true"),
             exchange = @Exchange(name = LEARNING_EXCHANGE,type = ExchangeTypes.TOPIC),
             key = LEARN_SECTION
     ))
     public void listenLearnSectionMessage(Long userId){
         recordService.addPointsRecord(userId,10,PointsRecordType.LEARNING);
     }
+
     @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(name = "qa.points.queue",durable = "true"),
+            value = @Queue(name = "note.new.points.queue",durable = "true"),
             exchange = @Exchange(name = LEARNING_EXCHANGE,type = ExchangeTypes.TOPIC),
             key = WRITE_NOTE
     ))
     public void listenWriteNoteMessage(Long userId){
         recordService.addPointsRecord(userId,3,PointsRecordType.NOTE);
     }
+
     @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(name = "qa.points.queue",durable = "true"),
+            value = @Queue(name = "note.gathered.points.queue",durable = "true"),
             exchange = @Exchange(name = LEARNING_EXCHANGE,type = ExchangeTypes.TOPIC),
             key = NOTE_GATHERED
     ))

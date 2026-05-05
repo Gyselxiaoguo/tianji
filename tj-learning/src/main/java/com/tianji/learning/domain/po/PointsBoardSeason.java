@@ -25,7 +25,7 @@ public class PointsBoardSeason implements Serializable {
      * 主键ID（自增）
      */
     @TableId(value = "id",type = IdType.AUTO)
-    private Integer id;
+    private Long id;
 
     /**
      * 赛季名称
